@@ -9,6 +9,7 @@ from contextlib import contextmanager
 load_dotenv()
 class OracleDatabase:
     def __init__(self, user=None, password=None, dsn=None):
+        self.connection = None
         self.user = os.environ.get("USER_DB")
         self.password = os.environ.get("PASSWORD_DB")
         self.host = os.environ.get("HOST_DB")
@@ -57,13 +58,13 @@ class OracleDatabase:
         try:
             cursor = self.connection.cursor()
             yield cursor
+            
         except Exception as e:
             if self.connection:
                 self.connection.rollback()
             raise
         finally:
             if cursor:
-                self.connect().commit()
                 cursor.close()
 
     def obter_convenio_execucao(self, nr_atendimento_p, dt_execucao_p):
@@ -108,7 +109,10 @@ class OracleDatabase:
             self.logger.error(f"Erro inesperado ao executar procedure: {e}")
             raise
 
-    def hcd_obtem_dados_conta_coligacao(self, nr_atendimento_p, dt_evolucao_p):
+    def hcd_obtem_dados_conta_coligacao(self, 
+                                            nr_atendimento_p, 
+                                            dt_evolucao_p, 
+                                            cd_item_p):
         try:
             with self.get_cursor() as cursor:
                 nr_conta_out = cursor.var(oracledb.DB_TYPE_NUMBER)
@@ -120,11 +124,14 @@ class OracleDatabase:
                 cd_setor_atendimento_out = cursor.var(oracledb.DB_TYPE_NUMBER)
                 nr_seq_atepacu_out = cursor.var(oracledb.DB_TYPE_NUMBER)
                 dt_entrada_unidade_out = cursor.var(oracledb.DB_TYPE_DATE)
+                qt_item_out = cursor.var(oracledb.DB_TYPE_NUMBER)
+                ds_convenio_out =cursor.var(oracledb.DB_TYPE_VARCHAR)
 
                 cursor.callproc('hcd_obtem_dados_conta_coligacao',
                                 [
                                     nr_atendimento_p,
                                     dt_evolucao_p,
+                                    cd_item_p,
                                     nr_conta_out,
                                     dt_periodo_inicial_out,
                                     dt_periodo_final_out,
@@ -133,7 +140,9 @@ class OracleDatabase:
                                     cd_plano_convenio_out,
                                     cd_setor_atendimento_out,
                                     nr_seq_atepacu_out,
-                                    dt_entrada_unidade_out
+                                    dt_entrada_unidade_out,
+                                    qt_item_out,
+                                    ds_convenio_out
                                 ])
                 resultado = {
                     'nr_conta': nr_conta_out.getvalue(),
@@ -144,7 +153,9 @@ class OracleDatabase:
                     'cd_plano_convenio': cd_plano_convenio_out.getvalue(),
                     'cd_setor_atendimento': cd_setor_atendimento_out.getvalue(),
                     'nr_seq_atepacu': nr_seq_atepacu_out.getvalue(),
-                    'dt_entrada_unidade': dt_entrada_unidade_out.getvalue()
+                    'dt_entrada_unidade': dt_entrada_unidade_out.getvalue(),
+                    'qt_item_conta': qt_item_out.getvalue(),
+                    'ds_convenio': ds_convenio_out.getvalue()
                 }
                 #self.logger.info(f"Dados obtidos com sucesso.")
                 return resultado
@@ -154,101 +165,6 @@ class OracleDatabase:
             raise
         except Exception as e:
             self.logger.error(f"Erro inesperado ao executar procedure hcd_obtem_dados_conta_coligacao: {e}")
-            raise
-
-    def definir_preco_material(self,
-                               cd_convenio_in,
-                               cd_categoria_in,
-                               dt_vigencia_in,
-                               cd_setor_atendimento_in,
-                               nr_sequencia_in,
-                               cd_plano_in,
-                               nr_atendimento_in,
-                               cd_tipo_acomodacao_in = 0,
-                               cd_cgc_fornecedor_in = None,
-                               qt_idade_in = 0,
-                               cd_proc_referencia_in = None,
-                               ie_origem_proc_in = None,
-                               nr_seq_marca_in = None,
-                               nr_seq_classif_atend_in = None,
-                               ie_clinica_in = None,
-                               ie_vago_4_in = None,
-                               cd_material_in = 52837,
-                               ie_tipo_atendimento_in = 12,
-                               cd_estabelecimento_in = 2
-                               ):
-        try:
-            with self.get_cursor() as cursor:
-                vl_material_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                dt_ult_vigencia_out = cursor.var(oracledb.DB_TYPE_DATE)
-                cd_tab_preco_mat_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                ie_origem_preco_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                nr_seq_bras_preco_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                nr_seq_mat_bras_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                nr_seq_conv_bras_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                nr_seq_conv_simpro_out = cursor.var(oracledb.DB_TYPE_NUMBER) 
-                nr_seq_mat_simpro_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                nr_seq_simpro_preco_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-                nr_seq_ajuste_mat_out = cursor.var(oracledb.DB_TYPE_NUMBER)
-
-                cursor.callproc(
-                    'define_preco_material',
-                    [
-                        cd_estabelecimento_in,
-                        cd_convenio_in,
-                        cd_categoria_in,
-                        dt_vigencia_in,
-                        cd_material_in,
-                        cd_tipo_acomodacao_in,
-                        ie_tipo_atendimento_in,
-                        cd_setor_atendimento_in,
-                        cd_cgc_fornecedor_in,
-                        qt_idade_in,
-                        nr_sequencia_in,
-                        cd_plano_in,
-                        cd_proc_referencia_in,
-                        ie_origem_proc_in,
-                        nr_seq_marca_in,
-                        ie_clinica_in,
-                        nr_seq_classif_atend_in,
-                        nr_atendimento_in,
-                        ie_vago_4_in,
-                        vl_material_out,
-                        dt_ult_vigencia_out,
-                        cd_tab_preco_mat_out,
-                        ie_origem_preco_out,
-                        nr_seq_bras_preco_out,
-                        nr_seq_mat_bras_out,
-                        nr_seq_conv_bras_out,
-                        nr_seq_conv_simpro_out,
-                        nr_seq_mat_simpro_out,
-                        nr_seq_simpro_preco_out,
-                        nr_seq_ajuste_mat_out
-                    ]
-                )
-
-                resultado = {
-                    'vl_material': vl_material_out.getvalue(),
-                    'dt_ult_vigencia': dt_ult_vigencia_out.getvalue(),
-                    'cd_tab_preco_mat': cd_tab_preco_mat_out.getvalue(),
-                    'ie_origem_preco': ie_origem_preco_out.getvalue(),
-                    'nr_seq_bras_preco': nr_seq_bras_preco_out.getvalue(),
-                    'nr_seq_mat_bras': nr_seq_mat_bras_out.getvalue(),
-                    'nr_seq_conv_bras': nr_seq_conv_bras_out.getvalue(),
-                    'nr_seq_conv_simpro': nr_seq_conv_simpro_out.getvalue(),
-                    'nr_seq_mat_simpro': nr_seq_mat_simpro_out.getvalue(),
-                    'nr_seq_simpro_preco': nr_seq_simpro_preco_out.getvalue(),
-                    'nr_seq_ajuste_mat': nr_seq_ajuste_mat_out.getvalue() 
-                }
-
-                #self.logger.info(f"Procedure 'define_preco_material' executada com sucesso")
-                return resultado
-            
-        except oracledb.Error as e:
-            self.logger.error(f"Erro ao executar procedure: {e}")
-            raise
-        except Exception as e:
-            self.logger.error(f"Erro inesperado ao executar procedure: {e}")
             raise
 
     def inserir_coligacao(self,
@@ -263,7 +179,8 @@ class OracleDatabase:
                           dt_atendimento_in,
                           nr_seq_atepacu_in,
                           nm_usuario_in,
-                          cd_material_in):
+                          cd_material_in,
+                          qt_material_in):
 
         try:
             with self.get_cursor() as cursor:
@@ -283,8 +200,10 @@ class OracleDatabase:
                                     nr_seq_atepacu_in,
                                     nm_usuario_in,
                                     cd_material_in,
+                                    qt_material_in,
                                     nr_seq_item_out
                                 ])
+                self.connection.commit()
                 resultado = {
                     'nr_seq_item': nr_seq_item_out.getvalue()
                 }
@@ -313,7 +232,26 @@ class OracleDatabase:
             raise
         except Exception as e:
             self.logger.error(f"Erro ao atualizar valor da conta {e}")
+            raise   
+        
+    def recalcular_item_conta(self, nr_seq_item_conta_p, nm_usuario_p):
+        try:
+            with self.get_cursor() as cursor:
+                cursor.callproc(
+                    'atualiza_preco_material',
+                    [
+                        nr_seq_item_conta_p,
+                        nm_usuario_p
+                    ]
+                )
+            self.connection.commit()
+            self.logger.info(f"Item atualizado na conta. Seq: {nr_seq_item_conta_p}")
+        except oracledb.Error as e:
+            self.logger.error(f"Erro ao executar recalcular_item_conta: {e}")
             raise
+        except Exception as e:
+            self.logger.error(f"Erro ao atualizar valor do item: {e}")
+            raise   
 
 
 TASY_DB = OracleDatabase()

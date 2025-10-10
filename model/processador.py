@@ -27,7 +27,7 @@ def processar_evolucoes_oracle_producao(sql_query):
             return
             
         print(f"Encontradas {len(df_evolucoes)} evoluções para processar")
-        print(f"Atendimentos: {df_evolucoes['NR_ATENDIMENTO'].unique()}")
+        #print(f"Atendimentos: {df_evolucoes['NR_ATENDIMENTO'].unique()}")
         
         # 4. Processa com modelo de ML
         df_resultado = MODEL_COLIGACAO.processar_evolucoes_do_banco(df_evolucoes)
@@ -43,7 +43,7 @@ def processar_evolucoes_oracle_producao(sql_query):
         aspiracoes = len(df_resultado[df_resultado['resultado_aspiracao'] == 'SIM'])
         taxa_aspiracao = aspiracoes/len(df_resultado)*100
         
-        print(f"\\n=== RELATÓRIO FINAL ===")
+        print(f"\n=== RELATÓRIO FINAL ===")
         print(f"Total processado: {len(df_resultado)}")
         print(f"Aspirações detectadas: {aspiracoes} ({taxa_aspiracao:.1f}%)")
         
@@ -51,7 +51,7 @@ def processar_evolucoes_oracle_producao(sql_query):
         for atendimento in df_resultado['nr_atendimento'].unique():
             df_atend = df_resultado[df_resultado['nr_atendimento'] == atendimento]
             aspiracoes_atend = len(df_atend[df_atend['resultado_aspiracao'] == 'SIM'])
-            print(f"  Atendimento {atendimento}: {len(df_atend)} evoluções, {aspiracoes_atend} aspirações")
+            #print(f"  Atendimento {atendimento}: {len(df_atend)} evoluções, {aspiracoes_atend} aspirações")
         
         print(f"Processamento concluído em: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}")
         

@@ -126,7 +126,7 @@ class ModeloProducaoComIdentificacao:
             'nr_atendimento': 'nr_atendimento',
             'cd_evolucao': 'cd_evolucao', 
             'dt_evolucao': 'dt_evolucao',
-            'texto_evolucao': 'ds_evolucao_formatada_ascii'
+            'texto_evolucao': 'ds_evolucao'
         }
         """
         
@@ -136,10 +136,10 @@ class ModeloProducaoComIdentificacao:
                 'nr_atendimento': 'nr_atendimento',
                 'cd_evolucao': 'cd_evolucao', 
                 'dt_evolucao': 'dt_evolucao',
-                'texto_evolucao': 'ds_evolucao_formatada_ascii'
+                'texto_evolucao': 'ds_evolucao'
             }
         
-        self.logger.info(f"Processando dados do banco: {df_evolucoes.shape[0]} linhas, {df_evolucoes.shape[1]} colunas")
+        #self.logger.info(f"Processando dados do banco: {df_evolucoes.shape[0]} linhas, {df_evolucoes.shape[1]} colunas")
         
         # Converte colunas para minúsculas para facilitar busca
         df_colunas_lower = {col.lower(): col for col in df_evolucoes.columns}
@@ -158,7 +158,7 @@ class ModeloProducaoComIdentificacao:
             
             if coluna_encontrada:
                 colunas_mapeadas[coluna_esperada] = coluna_encontrada
-                self.logger.info(f"Coluna mapeada: {coluna_esperada} -> {coluna_encontrada}")
+                #self.logger.info(f"Coluna mapeada: {coluna_esperada} -> {coluna_encontrada}")
             else:
                 colunas_faltantes.append(nome_procurar)
         
@@ -183,10 +183,10 @@ class ModeloProducaoComIdentificacao:
         # Remove linhas sem texto (não há o que classificar)
         linhas_sem_texto = df_resultado['texto_evolucao'].str.strip() == ""
         if linhas_sem_texto.sum() > 0:
-            self.logger.warning(f"Removendo {linhas_sem_texto.sum()} linhas sem texto de evolução")
+            #self.logger.warning(f"Removendo {linhas_sem_texto.sum()} linhas sem texto de evolução")
             df_resultado = df_resultado[~linhas_sem_texto].copy()
         
-        self.logger.info(f"Processando {len(df_resultado)} evoluções válidas")
+        #self.logger.info(f"Processando {len(df_resultado)} evoluções válidas")
         
         # Aplica o modelo
         resultados_classificacao = []
@@ -253,20 +253,20 @@ class ModeloProducaoComIdentificacao:
         print(f"Data/Hora: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}")
         print(f"Total de evoluções processadas: {total_processado}")
         print(f"Aspirações detectadas: {aspiracoes_detectadas} ({aspiracoes_detectadas/total_processado*100:.1f}%)")
-        print(f"Classificações alta confiança: {alta_confianca} ({alta_confianca/total_processado*100:.1f}%)")
+        #print(f"Classificações alta confiança: {alta_confianca} ({alta_confianca/total_processado*100:.1f}%)")
         if erros > 0:
             print(f"Erros: {erros}")
         
         # Mostra alguns exemplos de resultados
-        print("\n=== EXEMPLOS DE CLASSIFICAÇÃO ===")
-        for i, (_, row) in enumerate(df_resultado.head(3).iterrows()):
-            print(f"\nExemplo {i+1}:")
-            print(f"  Atendimento: {row['nr_atendimento']}")
-            print(f"  Código Evolução: {row['cd_evolucao']}")
-            print(f"  Data: {row['dt_evolucao']}")
-            print(f"  Resultado: {row['resultado_aspiracao']} (prob: {row['probabilidade_aspiracao']:.3f})")
-            print(f"  Confiança: {row['confianca']}")
-            print(f"  Texto (primeiros 100 chars): {str(row['texto_evolucao'])[:100]}...")
+        #print("\n=== EXEMPLOS DE CLASSIFICAÇÃO ===")
+        #for i, (_, row) in enumerate(df_resultado.head(3).iterrows()):
+        #    print(f"\nExemplo {i+1}:")
+        #    print(f"  Atendimento: {row['nr_atendimento']}")
+        #    print(f"  Código Evolução: {row['cd_evolucao']}")
+        #    print(f"  Data: {row['dt_evolucao']}")
+        #    print(f"  Resultado: {row['resultado_aspiracao']} (prob: {row['probabilidade_aspiracao']:.3f})")
+        #    print(f"  Confiança: {row['confianca']}")
+        #    print(f"  Texto (primeiros 100 chars): {str(row['texto_evolucao'])[:100]}...")
         
         return df_resultado
     
@@ -276,7 +276,7 @@ class ModeloProducaoComIdentificacao:
         nome_arquivo = f"{prefixo_arquivo}_{timestamp}.xlsx"
         path = os.path.join(file_path,nome_arquivo)
         df_resultado.to_excel(path, index=False)
-        self.logger.info(f"Resultado salvo: {nome_arquivo}")
+        #self.logger.info(f"Resultado salvo: {nome_arquivo}")
         
         return nome_arquivo
     
